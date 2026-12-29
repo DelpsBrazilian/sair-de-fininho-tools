@@ -1,16 +1,19 @@
+
 local SN = loadstring(game:HttpGet("https://scriptnow.net/ui/v1.luau"))()
 
 local Window = SN:CreateWindow({
     Title = "Sair de Fininho Tools",
-    Subtitle = "Visual e câmera",
+    Subtitle = "Visual, ESP e câmera",
     ToggleKey = Enum.KeyCode.RightShift,
     Size = UDim2.fromOffset(500, 390),
     Theme = "Dark"
 })
 
 local Lighting = game:GetService("Lighting")
-local Camera = workspace.CurrentCamera
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
 
+-- VISUAL
 local Visual = Window:CreateTab({
     Name = "Visual",
     Icon = "eye"
@@ -41,6 +44,7 @@ Visual:CreateToggle({
     end
 })
 
+-- FOV
 local FOV = Window:CreateTab({
     Name = "FOV",
     Icon = "camera"
@@ -74,9 +78,8 @@ FOV:CreateToggle({
         end
     end
 })
-local Players = game:GetService("Players")
-local player = Players.LocalPlayer
 
+-- CÂMERA
 local CameraTab = Window:CreateTab({
     Name = "Câmera",
     Icon = "camera"
@@ -99,5 +102,134 @@ CameraTab:CreateToggle({
             player.CameraMinZoomDistance = oldMin
             player.CameraMaxZoomDistance = oldMax
         end
+    end
+})
+
+-- ESP
+local ESP = Window:CreateTab({
+    Name = "ESP",
+    Icon = "scan-eye"
+})
+
+local momEnabled = false
+local itemsEnabled = false
+local momHighlight = nil
+local itemHighlights = {}
+local itemConnection = nil
+
+local function removeHighlight(highlight)
+    if highlight then
+        highlight:Destroy()
+    end
+end
+
+local function makeHighlight(target, color, name)
+    if not target then return nil end
+    if not (target:IsA("Model") or target:IsA("BasePart")) then
+        return nil
+    end
+
+    local h = Instance.new("Highlight")
+    h.Name = name
+    h.Adornee = target
+    h.FillColor = color
+    h.OutlineColor = color
+    h.FillTransparency = 0.72
+    h.OutlineTransparency = 0
+    h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    h.Parent = target
+
+    return h
+end
+
+local function updateMom()
+    removeHighlight(momHighlight)
+    momHighlight = nil
+
+    if not momEnabled then return end
+
+    local family = workspace:FindFirstChild("Family")
+    local mom = family and family:FindFirstChild("Mom")
+
+    if mom then
+        momHighlight = makeHighlight(
+            mom,
+            Color3.fromRGB(255, 20, 147),
+            "SFT_MomHighlight"
+        )
+    end
+end
+
+local function isItem(obj)
+    return obj.Name:match("^Item_")
+        or obj.Name:match("^Task_")
+        or obj.Name == "Parcel"
+end
+
+local function addItemHighlight(obj)
+    if not itemsEnabled or not isItem(obj) then return end
+    if itemHighlights[obj] then return end
+
+    local h = makeHighlight(
+        obj,
+        Color3.fromRGB(255, 255, 0),
+        "SFT_ItemHighlight"
+    )
+
+    if h then
+        itemHighlights[obj] = h
+    end
+end
+
+local function clearItemHighlights()
+    for obj, h in pairs(itemHighlights) do
+        removeHighlight(h)
+        itemHighlights[obj] = nil
+    end
+end
+
+local function updateItems()
+    clearItemHighlights()
+
+    if not itemsEnabled then
+        if itemConnection then
+            itemConnection:Disconnect()
+            itemConnection = nil
+        end
+        return
+    end
+
+    local objectives = workspace:FindFirstChild("Objectives")
+    if not objectives then return end
+
+    for _, obj in ipairs(objectives:GetChildren()) do
+        addItemHighlight(obj)
+    end
+
+    if itemConnection then
+        itemConnection:Disconnect()
+    end
+
+    itemConnection = objectives.ChildAdded:Connect(function(obj)
+        task.wait(0.1)
+        addItemHighlight(obj)
+    end)
+end
+
+ESP:CreateToggle({
+    Name = "ESP da mãe (rosa)",
+    Default = false,
+    Callback = function(on)
+        momEnabled = on
+        updateMom()
+    end
+})
+
+ESP:CreateToggle({
+    Name = "ESP dos itens (amarelo)",
+    Default = false,
+    Callback = function(on)
+        itemsEnabled = on
+        updateItems()
     end
 })
