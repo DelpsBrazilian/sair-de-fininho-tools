@@ -233,3 +233,34 @@ ESP:CreateToggle({
         updateItems()
     end
 })
+-- MOVIMENTO
+local Movement = Window:CreateTab({
+    Name = "Movimento",
+    Icon = "footprints"
+})
+
+local speed = 20
+
+Movement:CreateSlider({
+    Name = "Velocidade",
+    Min = 8,
+    Max = 50,
+    Default = 20,
+    Step = 1,
+    Suffix = "",
+    Callback = function(v)
+        speed = v
+    end
+})
+
+Movement:CreateButton({
+    Name = "Aplicar velocidade",
+    Callback = function()
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        if humanoid then
+            humanoid.WalkSpeed = speed
+        end
+    end
+})
