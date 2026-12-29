@@ -74,3 +74,30 @@ FOV:CreateToggle({
         end
     end
 })
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local CameraTab = Window:CreateTab({
+    Name = "Câmera",
+    Icon = "camera"
+})
+
+local oldMin = player.CameraMinZoomDistance
+local oldMax = player.CameraMaxZoomDistance
+local oldMode = player.CameraMode
+
+CameraTab:CreateToggle({
+    Name = "Terceira pessoa",
+    Default = false,
+    Callback = function(on)
+        if on then
+            player.CameraMode = Enum.CameraMode.Classic
+            player.CameraMinZoomDistance = 8
+            player.CameraMaxZoomDistance = 16
+        else
+            player.CameraMode = oldMode
+            player.CameraMinZoomDistance = oldMin
+            player.CameraMaxZoomDistance = oldMax
+        end
+    end
+})
