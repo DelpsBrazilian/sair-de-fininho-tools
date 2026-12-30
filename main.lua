@@ -1,11 +1,15 @@
 
-local SN = loadstring(game:HttpGet("https://scriptnow.net/ui/v1.luau"))()
+-- LINORIA LIB
+local Library = loadstring(game:HttpGet(
+    "https://cdn.rblxscripts.net/ui-libraries/linoria/345e843a16669341.lua"
+))()
 
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
 local Player = Players.LocalPlayer
+
 local Tuning = require(
     game:GetService("ReplicatedStorage")
     :WaitForChild("Game")
@@ -23,13 +27,20 @@ local ItemHighlights = {}
 local PeopleTags = {}
 local ItemTags = {}
 
-local Window = SN:CreateWindow({
+-- JANELA
+Library.ToggleKeybind = Enum.KeyCode.RightShift
+
+local Window = Library:CreateWindow({
     Title = "Sair de Fininho Tools",
-    Subtitle = "Visual • Movimento • Câmera",
-    ToggleKey = Enum.KeyCode.RightShift,
-    Size = UDim2.fromOffset(500, 390),
-    Theme = "Dark"
+    Center = true,
+    AutoShow = true
 })
+
+local Tabs = {
+    Visual = Window:AddTab("Visual"),
+    Movement = Window:AddTab("Movimento"),
+    Camera = Window:AddTab("Câmera")
+}
 
 -- MOVIMENTO
 local function ApplySpeed(value)
@@ -56,7 +67,7 @@ local function ApplyFOV(value)
     end
 end
 
--- NOMES DO ESP
+-- TAGS DO ESP
 local function MakeTag(target, label, color, tagMap)
     if tagMap[target] then return end
 
@@ -75,18 +86,22 @@ local function MakeTag(target, label, color, tagMap)
     local gui = Instance.new("BillboardGui")
     gui.Name = "SFT_NameTag"
     gui.Adornee = adornee
-    gui.Size = UDim2.fromOffset(170, 34)
+    gui.Size = UDim2.fromOffset(155, 20)
     gui.StudsOffset = Vector3.new(0, 2.5, 0)
     gui.AlwaysOnTop = true
+    gui:SetAttribute("SFT_Label", label)
     gui.Parent = adornee
 
     local text = Instance.new("TextLabel")
+    text.Name = "DistanceText"
     text.Size = UDim2.fromScale(1, 1)
     text.BackgroundTransparency = 1
     text.Text = label
     text.TextColor3 = color
     text.TextStrokeTransparency = 0.2
-    text.TextScaled = true
+    text.TextScaled = false
+    text.TextSize = 11
+    text.TextWrapped = false
     text.Font = Enum.Font.GothamBold
     text.Parent = gui
 
@@ -172,157 +187,25 @@ local function ScanItems()
     end
 end
 
--- LIMPAR ESP
-local function ClearMap(highlights, tags)
-    for target, highlight in pairs(highlights) do
-        if highlight then
-            highlight:Destroy()
-        end
-        highlights[target] = nil
+-- DISTÂNCIA EM STUDS
+local function GetPosition(target)
+    if target:IsA("BasePart") then
+        return target.Position
     end
 
-    for target, gui in pairs(tags) do
-        if gui then
-            gui:Destroy()
-        end
-        tags[target] = nil
+    if target:IsA("Model") then
+        local part = target:FindFirstChild("HumanoidRootPart")
+            or target:FindFirstChild("Head")
+            or target.PrimaryPart
+
+        return part and part.Position
     end
 end
 
--- FULLBRIGHT
-local function SetFullBright(enabled)
-    Lighting.Brightness = enabled and 3 or 1
-    Lighting.ClockTime = enabled and 14 or 12
-    Lighting.GlobalShadows = not enabled
+local function UpdateDistances()
+    while task.wait(0.5) do
+        local character = Player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
 
-    Lighting.Ambient = enabled
-        and Color3.fromRGB(190, 190, 190)
-        or Color3.fromRGB(127, 127, 127)
-
-    Lighting.OutdoorAmbient = enabled
-        and Color3.fromRGB(210, 210, 210)
-        or Color3.fromRGB(127, 127, 127)
-
-    Lighting.ExposureCompensation = enabled and 0.5 or 0
-end
-
--- ABA VISUAL
-local Visual = Window:CreateTab({
-    Name = "Visual",
-    Icon = "eye"
-})
-
-Visual:CreateSection("ESP")
-
-Visual:CreateToggle({
-    Name = "ESP de Pessoas + Nome",
-    Default = true,
-    Callback = function(enabled)
-        PeopleESPEnabled = enabled
-
-        if enabled then
-            ScanPeople()
-        else
-            ClearMap(PeopleHighlights, PeopleTags)
-        end
-    end
-})
-
-Visual:CreateToggle({
-    Name = "ESP de Itens + Nome",
-    Default = true,
-    Callback = function(enabled)
-        ItemsESPEnabled = enabled
-
-        if enabled then
-            ScanItems()
-        else
-            ClearMap(ItemHighlights, ItemTags)
-        end
-    end
-})
-
-Visual:CreateSection("Iluminação")
-
-Visual:CreateToggle({
-    Name = "FullBright",
-    Default = true,
-    Callback = SetFullBright
-})
-
--- ABA MOVIMENTO
-local Movement = Window:CreateTab({
-    Name = "Movimento",
-    Icon = "move"
-})
-
-Movement:CreateSection("Velocidade")
-
-Movement:CreateSlider({
-    Name = "Velocidade",
-    Min = 7,
-    Max = 100,
-    Default = 60,
-    Step = 1,
-    Callback = ApplySpeed
-})
-
--- ABA CÂMERA
-local Camera = Window:CreateTab({
-    Name = "Câmera",
-    Icon = "camera"
-})
-
-Camera:CreateSection("Campo de visão")
-
-Camera:CreateSlider({
-    Name = "FOV",
-    Min = 60,
-    Max = 120,
-    Default = 120,
-    Step = 1,
-    Callback = ApplyFOV
-})
-
--- RESPAWN
-Player.CharacterAdded:Connect(function(character)
-    task.wait(0.5)
-
-    local humanoid = character:WaitForChild("Humanoid")
-    humanoid.WalkSpeed = Speed
-end)
-
--- ATUALIZAÇÃO DA CÂMERA
-Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-    task.wait()
-    ApplyFOV(FOV)
-end)
-
--- SCAN CONTÍNUO
-task.spawn(function()
-    while true do
-        if PeopleESPEnabled then
-            ScanPeople()
-        end
-
-        if ItemsESPEnabled then
-            ScanItems()
-        end
-
-        task.wait(1)
-    end
-end)
-
--- INICIALIZAÇÃO
-ApplySpeed(60)
-ApplyFOV(120)
-SetFullBright(true)
-
-ScanPeople()
-ScanItems()
-
-SN:Notify({
-    Title = "Sair de Fininho Tools",
-    Content = "ESP de pessoas e itens ativados!",
-    Duration = 5
-})
+        if root then
+            for target, gui in pairs(P
